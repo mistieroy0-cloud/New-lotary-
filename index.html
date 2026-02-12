@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>এক ক্লিকেই ফলাফল</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap');
+        body { font-family: 'Hind Siliguri', sans-serif; background: #020617; color: white; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1); }
+        .page { display: none; }
+        .page.active { display: block; }
+        .btn-active { color: #22d3ee !important; border-top: 2px solid #22d3ee; }
+    </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen pb-24">
+
+    <div class="p-6 flex justify-between items-center sticky top-0 bg-[#020617] z-50">
+        <div>
+            <h1 class="text-2xl font-black italic text-cyan-400">Friend</h1>
+            <p id="u-name" class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Guest User</p>
+        </div>
+        <div class="glass px-4 py-2 rounded-2xl border-cyan-500/20 shadow-lg shadow-cyan-500/10">
+            <p class="text-[8px] font-bold text-cyan-400">ব্যালেন্স</p>
+            <p class="text-xl font-black tracking-tighter">৳ <span id="display-balance">0</span></p>
+        </div>
+    </div>
+
+    <div id="app-pages">
+        
+        <div id="page-home" class="page active p-4 space-y-6">
+            <div class="bg-gradient-to-r from-blue-600 to-cyan-500 p-5 rounded-3xl shadow-xl">
+                <p class="font-bold">🔥 আজকের অফার: ৭০% জয়ের সুযোগ!</p>
+                <p class="text-[10px] opacity-80 italic">নম্বর কিনলেই লটারি শুরু!</p>
+            </div>
+
+            <div class="grid grid-cols-4 gap-3" id="num-buttons">
+                <button onclick="buy(10)" class="glass p-4 rounded-2xl font-bold border-b-4 border-cyan-500 active:scale-95 transition">2<br><span class="text-[9px] text-cyan-400">৳10</span></button>
+                <button onclick="buy(50)" class="glass p-4 rounded-2xl font-bold border-b-4 border-cyan-500 active:scale-95 transition">5<br><span class="text-[9px] text-cyan-400">৳50</span></button>
+                <button onclick="buy(100)" class="glass p-4 rounded-2xl font-bold border-b-4 border-cyan-500 active:scale-95 transition">7<br><span class="text-[9px] text-cyan-400">৳100</span></button>
+                <button onclick="buy(200)" class="glass p-4 rounded-2xl font-bold border-b-4 border-cyan-500 active:scale-95 transition">9<br><span class="text-[9px] text-cyan-400">৳200</span></button>
+            </div>
+
+            <div class="glass p-5 rounded-3xl border-white/5">
+                <h3 class="text-sm font-bold text-cyan-400 mb-3 flex items-center">🏆 আজকের উইনার</h3>
+                <div id="winner-text" class="text-center p-4 bg-white/5 rounded-2xl italic">অপেক্ষা করুন...</div>
+            </div>
+        </div>
+
+        <div id="page-recharge" class="page p-6 space-y-6">
+            <div class="glass p-6 rounded-3xl text-center border-cyan-500/20">
+                <p class="text-[10px] font-bold text-cyan-400 mb-2 tracking-widest uppercase">Admin UPI</p>
+                <h2 id="current-upi" class="text-xl font-black mb-4">loading...</h2>
+                <button onclick="copyUPI()" class="bg-cyan-500 text-black px-6 py-2 rounded-full font-bold text-xs">Copy UPI ID</button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-xs text-center text-gray-500">পেমেন্টের স্ক্রিনশট পাঠিয়ে নাম ও ফোন নম্বর দিয়ে মেসেজ করুন</p>
+                <button onclick="window.location.href='https://wa.me/YOUR_PHONE'" class="w-full bg-green-600 text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp"></i> স্ক্রিনশট পাঠান (WhatsApp)
+                </button>
+            </div>
+        </div>
+
+        <div id="page-admin" class="page p-6 space-y-6">
+            <div class="flex justify-between items-center border-b border-white/10 pb-2">
+                <h2 class="font-bold text-red-500 uppercase tracking-tighter">Admin Dashboard</h2>
+                <button onclick="location.reload()" class="bg-red-500/20 text-red-500 px-3 py-1 rounded text-xs">Exit</button>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <p class="text-xs font-bold mb-2 uppercase">ইউজার ব্যালেন্স ম্যানেজ (ফোন নম্বর দিন)</p>
+                    <input type="text" id="target-phone" class="w-full bg-black/40 p-3 rounded-xl border border-white/10 mb-2" placeholder="কাস্টমারের ফোন নম্বর">
+                    <input type="number" id="target-amount" class="w-full bg-black/40 p-3 rounded-xl border border-white/10 mb-2" placeholder="টাকার পরিমাণ (৳)">
+                    <button onclick="updateUserBalance()" class="w-full bg-blue-600 p-3 rounded-xl font-bold">টাকা যোগ করুন</button>
+                </div>
+
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <p class="text-xs font-bold mb-2 uppercase">UPI এবং উইনার আপডেট</p>
+                    <input type="text" id="new-upi" class="w-full bg-black/40 p-3 rounded-xl border border-white/10 mb-2" placeholder="নতুন UPI আইডি">
+                    <textarea id="new-winner" class="w-full bg-black/40 p-3 rounded-xl border border-white/10 mb-2" placeholder="উইনারের নাম"></textarea>
+                    <button onclick="updateSettings()" class="w-full bg-green-600 p-3 rounded-xl font-bold">আপডেট করুন</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 h-20 glass flex justify-around items-center border-t border-white/10 z-50">
+        <button onclick="nav('home')" id="nav-home" class="flex flex-col items-center btn-active"><i class="fa-solid fa-house"></i><span class="text-[9px] mt-1">HOME</span></button>
+        <button onclick="nav('recharge')" id="nav-recharge" class="flex flex-col items-center text-gray-500"><i class="fa-solid fa-wallet"></i><span class="text-[9px] mt-1">RECHARGE</span></button>
+        <button onclick="openAdmin()" id="nav-admin" class="flex flex-col items-center text-gray-500"><i class="fa-solid fa-user-shield"></i><span class="text-[9px] mt-1">ADMIN</span></button>
+    </nav>
+
+    <script>
+        // --- Firebase Config ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyATxne5IejhbvXQ4nRAI_ggfR1LzSrx1Fo",
+            authDomain: "sasta-bazaar-5a1f6.firebaseapp.com",
+            databaseURL: "https://sasta-bazaar-5a1f6-default-rtdb.firebaseio.com",
+            projectId: "sasta-bazaar-5a1f6",
+            storageBucket: "sasta-bazaar-5a1f6.firebasestorage.app",
+            appId: "1:109171472455:web:e1a20952f4bcb56e0a5962"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const rtdb = firebase.database();
+
+        // --- User Session Logic ---
+        let localUser = JSON.parse(localStorage.getItem('f_user')) || null;
+        if(!localUser) {
+            let n = prompt("আপনার নাম লিখুন:");
+            let p = prompt("আপনার ফোন নম্বর লিখুন:");
+            if(n && p) {
+                localUser = { name: n, phone: p, date: Date.now() };
+                localStorage.setItem('f_user', JSON.stringify(localUser));
+                // Register in DB
+                rtdb.ref('users/' + p).update({ name: n, balance: 0 });
+            }
+        } else {
+            // 4 Day Clear
+            if(Date.now() - localUser.date > 4 * 24 * 60 * 60 * 1000) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+        if(localUser) document.getElementById('u-name').innerText = localUser.name;
+
+        // --- Real-time Wallet & Settings Listener ---
+        if(localUser) {
+            rtdb.ref('users/' + localUser.phone).on('value', (snap) => {
+                const data = snap.val();
+                if(data) document.getElementById('display-balance').innerText = data.balance || 0;
+            });
+        }
+
+        rtdb.ref('app_settings').on('value', (snap) => {
+            const data = snap.val();
+            if(data) {
+                document.getElementById('current-upi').innerText = data.upi || "pay@upi";
+                document.getElementById('winner-text').innerText = data.winner || "রেজাল্ট আসছে...";
+            }
+        });
+
+        // --- Navigation ---
+        function nav(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + id).classList.add('active');
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('btn-active'));
+            document.getElementById('nav-' + id).classList.add('btn-active');
+        }
+
+        function openAdmin() {
+            let p = prompt("অ্যাডমিন পাসওয়ার্ড:");
+            if(p === "787648255") nav('admin');
+            else alert("ভুল পাসওয়ার্ড!");
+        }
+
+        // --- Admin Controls ---
+        function updateSettings() {
+            let upi = document.getElementById('new-upi').value;
+            let win = document.getElementById('new-winner').value;
+            if(upi) rtdb.ref('app_settings').update({ upi: upi });
+            if(win) rtdb.ref('app_settings').update({ winner: win });
+            alert("সফলভাবে আপডেট হয়েছে!");
+        }
+
+        function updateUserBalance() {
+            let phone = document.getElementById('target-phone').value;
+            let amt = parseInt(document.getElementById('target-amount').value);
+            if(phone && amt) {
+                rtdb.ref('users/' + phone + '/balance').set(amt);
+                alert(phone + " নম্বরে " + amt + " টাকা অ্যাড করা হয়েছে।");
+            }
+        }
+
+        function buy(p) {
+            let currentBal = parseInt(document.getElementById('display-balance').innerText);
+            if(currentBal >= p) {
+                rtdb.ref('users/' + localUser.phone + '/balance').set(currentBal - p);
+                alert("নম্বর কেনা সফল হয়েছে!");
+            } else {
+                alert("ব্যালেন্স নেই! রিচার্জ করুন।");
+                nav('recharge');
+            }
+        }
+
+        function copyUPI() {
+            navigator.clipboard.writeText(document.getElementById('current-upi').innerText);
+            alert("UPI ID কপি হয়েছে!");
+        }
+    </script>
+</body>
+</html>
